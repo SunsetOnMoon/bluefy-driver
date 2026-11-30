@@ -102,9 +102,7 @@ export function commandIdFor(type: DeviceType, device: ApiDevice): string {
     return stripDevicePrefix(serial);
   }
 
-  if (type === 'JOINTECH_709A') {
-    return String(device.mac || '').trim() || stripDevicePrefix(device.id);
-  }
-
+  // 709A анонсируется именем, равным ID без префикса (JT709A_794308003577 →
+  // 794308003577), поэтому mac с сервера здесь не нужен.
   return stripDevicePrefix(device.id);
 }

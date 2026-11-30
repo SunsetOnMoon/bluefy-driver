@@ -83,15 +83,58 @@ export function protocolFor(type) {
  * Topflytech кладёт IMEI в service data — фильтра по нему в Web Bluetooth нет,
  * остаётся только сервис (или общий список).
  */
-const MAC_NAME_PREFIXES = ['DFHC', 'JT709A', 'JT', 'AG'];
+/**
+ * Имя, которое устройство показывает в системном окне Bluefy.
+ * Соответствует реальным прошивкам:
+ *   AG_000002402599   → ESD01_2402599
+ *   JT709A_794308003577 → 794308003577
+ *   JT_8252651705     → 8252651705
+ *   TF_869487064557571 → SolarGuar_7571
+ */
+export function expectedDeviceName(payload) {
+  const id = String(payload.commandId || '').trim();
 
+  if (payload.type === DEVICE_TYPES.AGAT) {
+    const digits = id.replace(/\D/g, '');
+    if (!digits) return '';
+    return `ESD01_${digits.replace(/^0+/, '') || '0'}`;
+  }
+
+  if (payload.type === DEVICE_TYPES.TOPFLYTECH) {
+    const imei = id.replace(/\D/g, '');
+    return imei ? `SolarGuar_${imei.slice(-4)}` : '';
+  }
+
+  return id;
+}
+
+/** Фильтры системного окна под фактические имена рекламы. */
 export function buildFilters(payload, protocol) {
   const values = new Set();
+  const id = String(payload.commandId || '').trim();
 
-  if (payload.type === DEVICE_TYPES.JOINTECH_709A || payload.type === DEVICE_TYPES.AGAT) {
-    addMacVariants(values, payload.mac || payload.commandId);
-  } else {
-    addValue(values, payload.commandId);
+  switch (payload.type) {
+    case DEVICE_TYPES.JOINTECH_709A:
+      addValue(values, id);
+      addValue(values, `JT709A_${id}`);
+      addValue(values, `JT_${id}`);
+      break;
+
+    case DEVICE_TYPES.JOINTECH:
+      addValue(values, id);
+      addValue(values, `JT_${id}`);
+      break;
+
+    case DEVICE_TYPES.AGAT:
+      addAgatVariants(values, id);
+      break;
+
+    case DEVICE_TYPES.TOPFLYTECH:
+      addTopflytechVariants(values, id);
+      break;
+
+    default:
+      addValue(values, id);
   }
 
   const filters = [];
@@ -102,7 +145,7 @@ export function buildFilters(payload, protocol) {
 
   // Для Jointech сервисный фильтр НЕ добавляем: он матчит все замки с fff0,
   // даже если Bluefy игнорирует фильтр по имени. Для Topflytech сервис
-  // уникальный и остаётся единственным способом сузить список.
+  // уникальный и остаётся дополнительным способом сузить список.
   if (payload.type === DEVICE_TYPES.TOPFLYTECH) {
     filters.push({ services: [protocol.serviceUuid] });
   }
@@ -116,6 +159,76 @@ export function buildFilters(payload, protocol) {
   });
 }
 
+/**
+ * Проверяет, что выбранное в системном окне устройство — то самое.
+ * Если имя не отдаётся или в нём нет цифр (нечего сверять) — доверяем выбору.
+ */
+export function matchesExpectedName(payload, deviceName) {
+  if (!deviceName) return true;
+
+  const selected = String(deviceName).toUpperCase();
+  const expected = expectedDeviceName(payload).toUpperCase();
+
+  if (expected && selected.includes(expected)) return true;
+
+  const hasDigits = /\d/.test(selected);
+
+  if (payload.type === DEVICE_TYPES.AGAT) {
+    const serial = String(payload.commandId || '')
+      .replace(/\D/g, '')
+      .replace(/^0+/, '')
+      .toUpperCase();
+    if (serial && selected.includes(serial)) return true;
+    return !hasDigits;
+  }
+
+  if (payload.type === DEVICE_TYPES.TOPFLYTECH) {
+    const imei = String(payload.commandId || '').replace(/\D/g, '');
+    const last4 = imei.slice(-4).toUpperCase();
+    if (last4 && selected.includes(last4)) return true;
+
+    // «Модельные» имена без суффикса (SolarGuardX 120 B01) не блокируем.
+    if (/SOLARGUARD?X?\s/.test(selected) && !/\d{4}$/.test(selected)) return true;
+    return !hasDigits;
+  }
+
+  // JOINTECH_709A / JOINTECH: имя обычно и есть ID без префикса.
+  return !hasDigits;
+}
+
+function addAgatVariants(set, commandId) {
+  const digits = String(commandId || '').replace(/\D/g, '');
+  if (!digits) return;
+
+  const padded = digits.padStart(12, '0');
+  const unpadded = digits.replace(/^0+/, '') || '0';
+
+  for (const prefix of ['ESD01', 'ESD']) {
+    addValue(set, `${prefix}_${unpadded}`);
+    addValue(set, `${prefix}${unpadded}`);
+    addValue(set, `${prefix}_${padded}`);
+    addValue(set, `${prefix}${padded}`);
+  }
+
+  addValue(set, unpadded);
+  addValue(set, padded);
+}
+
+function addTopflytechVariants(set, commandId) {
+  const imei = String(commandId || '').replace(/\D/g, '');
+  if (!imei) return;
+
+  const last4 = imei.slice(-4);
+
+  for (const prefix of ['SolarGuar', 'SolarGuard', 'SolarGuardX']) {
+    addValue(set, `${prefix}_${last4}`);
+    addValue(set, `${prefix}${last4}`);
+    addValue(set, prefix);
+  }
+
+  addValue(set, last4);
+}
+
 function addValue(set, raw) {
   const value = String(raw || '').trim();
   if (!value) return;
@@ -125,28 +238,6 @@ function addValue(set, raw) {
   set.add(value.toLowerCase());
 }
 
-function addMacVariants(set, rawMac) {
-  const raw = String(rawMac || '').trim();
-  if (!raw) return;
-
-  addValue(set, raw);
-
-  const hex = raw.replace(/[^0-9a-fA-F]/g, '');
-  if (hex.length !== 12) return;
-
-  const upper = hex.toUpperCase();
-  const colon = upper.match(/.{2}/g).join(':');
-
-  addValue(set, upper);
-  addValue(set, colon);
-
-  // Прошивки Jointech анонсируют имя как «DFHC + MAC» (например,
-  // DFHC419D1F646B7), поэтому нужны варианты с префиксом модели.
-  for (const prefix of MAC_NAME_PREFIXES) {
-    addValue(set, `${prefix}${upper}`);
-    addValue(set, `${prefix}_${upper}`);
-  }
-}
 
 /** Кадры команды для выбранного протокола. */
 export function buildFrames(payload) {
