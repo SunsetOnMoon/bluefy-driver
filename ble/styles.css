@@ -104,6 +104,10 @@
   color: var(--hint);
 }
 
+.connect-hint {
+  margin: 10px 4px 0;
+}
+
 .footnote {
   margin: 14px 4px 0;
 }

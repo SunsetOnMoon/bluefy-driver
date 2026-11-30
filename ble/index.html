@@ -109,7 +109,7 @@
           Подключиться и отправить
         </button>
         <button class="btn btn-secondary" id="allBtn" type="button">
-          Искать только сервис fff0
+          Показать все устройства
         </button>
         <button class="btn btn-secondary" id="retryBtn" type="button" hidden>
           Повторить отправку
@@ -118,6 +118,13 @@
           Отключиться
         </button>
       </div>
+
+      <p class="hint connect-hint">
+        Системное окно выбора откроется в любом случае — так требует Web Bluetooth,
+        обойти его нельзя. С фильтром по ID в нём обычно остаётся только нужный замок,
+        но Bluefy на iOS не всегда применяет фильтры — тогда список может быть пуст.
+        В этом случае нажмите «Показать все устройства».
+      </p>
 
       <section class="result" id="result" hidden></section>
 

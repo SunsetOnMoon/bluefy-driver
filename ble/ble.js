@@ -26,8 +26,12 @@ const $ = (id) => document.getElementById(id);
 
 const CHUNK_SIZE = 20;
 const CHUNK_DELAY_MS = 40;
+const ACK_TIMEOUT_MS = 2500;
 const LOG_LIMIT = 120;
 const TERMINATORS = { none: '', lf: '\n', crlf: '\r\n' };
+
+/* Модели Jointech: имя замка обычно содержит ID, но с префиксом модели. */
+const MODEL_PREFIXES = ['JT709A', 'JT709', 'JT701'];
 
 const state = {
   payload: null, // { id, cmd }
@@ -35,6 +39,10 @@ const state = {
   writeChar: null,
   notifyChar: null,
   notifications: [],
+  frames: [],
+  notifyBuffer: '',
+  ack: null, // { status: 'ok' | 'rejected', frame }
+  subscribed: false,
   busy: false,
   revealed: false,
 };
@@ -61,10 +69,13 @@ function init() {
   }
 
   renderCommand();
+  $('sendBtn').textContent = sendLabel();
   bind();
   addLog(
     supported
-      ? 'Готово. Нажмите «Подключиться и отправить» и выберите замок в списке.'
+      ? state.payload && state.payload.id
+        ? `Готово. «Подключиться к ${state.payload.id}» откроет окно с фильтром по ID.`
+        : 'Готово. Соберите команду и подключитесь к замку.'
       : 'Web Bluetooth недоступен — откройте страницу в Bluefy.',
     supported ? 'info' : 'warn'
   );
@@ -96,8 +107,8 @@ function readPayloadFromUrl() {
 }
 
 function bind() {
-  $('sendBtn').addEventListener('click', () => connectAndSend({ mode: 'all' }));
-  $('allBtn').addEventListener('click', () => connectAndSend({ mode: 'service' }));
+  $('sendBtn').addEventListener('click', () => connectAndSend({ mode: 'filtered' }));
+  $('allBtn').addEventListener('click', () => connectAndSend({ mode: 'all' }));
   $('retryBtn').addEventListener('click', () => connectAndSend({ reuseDevice: true }));
   $('discBtn').addEventListener('click', disconnect);
   $('mBuild').addEventListener('click', buildManualPayload);
@@ -127,6 +138,7 @@ function buildManualPayload() {
   state.payload = { id, cmd: buildCommand({ id, password }) };
   $('manualCard').hidden = true;
   $('sendBtn').disabled = false;
+  $('sendBtn').textContent = sendLabel();
   renderCommand();
   addLog(`Команда собрана: ${maskCommand(state.payload.cmd)}`);
 }
@@ -139,7 +151,7 @@ function showManualError(message) {
 
 /* ── Основной сценарий ─────────────────────────────────────────────── */
 
-async function connectAndSend({ mode = 'all', reuseDevice = false } = {}) {
+async function connectAndSend({ mode = 'filtered', reuseDevice = false } = {}) {
   if (state.busy) return;
   if (!state.payload) {
     addLog('Нет команды для отправки.', 'err');
@@ -154,6 +166,10 @@ async function connectAndSend({ mode = 'all', reuseDevice = false } = {}) {
   const payload = state.payload;
   state.busy = true;
   state.notifications = [];
+  state.frames = [];
+  state.notifyBuffer = '';
+  state.ack = null;
+  state.subscribed = false;
   resetSteps();
   hideResult();
   setBusyUI(true);
@@ -163,22 +179,33 @@ async function connectAndSend({ mode = 'all', reuseDevice = false } = {}) {
     let device = state.device;
     if (!reuseDevice || !device) {
       setStep(0, 'active');
-      addLog('Запрос устройства через Web Bluetooth…');
 
-      const options =
-        mode === 'service'
-          ? {
-              filters: [{ services: [DEVICE_SERVICE_UUID] }],
-              optionalServices: [DEVICE_SERVICE_UUID],
-            }
-          : { acceptAllDevices: true, optionalServices: [DEVICE_SERVICE_UUID] };
+      // Web Bluetooth обязан показать системное окно выбора: скрипт не может
+      // подключиться сам. Но filters сужают список до нужного замка.
+      const useFilters = mode === 'filtered' && payload.id;
+      if (useFilters) {
+        addLog(`Окно выбора с фильтром по ID ${payload.id}…`);
+      } else {
+        addLog('Окно выбора: все BLE-устройства рядом…');
+      }
+
+      const options = useFilters
+        ? { filters: buildFilters(payload.id), optionalServices: [DEVICE_SERVICE_UUID] }
+        : { acceptAllDevices: true, optionalServices: [DEVICE_SERVICE_UUID] };
 
       device = await navigator.bluetooth.requestDevice(options);
       state.device = device;
       state.device.addEventListener('gattserverdisconnected', onDisconnected);
     }
 
-    addLog(`Устройство: ${device.name || '(без имени)'} · ${device.id}`);
+    const deviceName = device.name || '';
+    addLog(`Устройство: ${deviceName || '(без имени)'} · ${device.id}`);
+    if (payload.id && deviceName && !deviceName.toUpperCase().includes(payload.id.toUpperCase())) {
+      addLog(
+        `Имя устройства не содержит ID ${payload.id}. Проверьте, что выбран нужный замок.`,
+        'warn'
+      );
+    }
     setStep(0, 'done');
 
     /* 2. Сервис и характеристика */
@@ -200,16 +227,30 @@ async function connectAndSend({ mode = 'all', reuseDevice = false } = {}) {
     await writeCommand(payload.cmd);
     setStep(2, 'done');
 
-    /* 4. Лог на сервер */
-    await reportSuccess();
-    showResult(
-      'success',
-      'Команда отправлена',
-      'Запись в fff2 завершена. Лог отправлен на сервер (мок: print в консоли).'
-    );
+    /* 4. Ответ замка по fff3 (как ResponseParser в нативном приложении) */
+    const ack = await waitForAck(ACK_TIMEOUT_MS);
     $('retryBtn').hidden = false;
     $('discBtn').hidden = false;
-    addLog('Успех: команда записана.', 'ok');
+
+    if (ack && ack.status === 'rejected') {
+      await reportRejected(ack);
+      showResult(
+        'error',
+        'Замок отклонил команду',
+        `Ответ устройства: ${ack.frame}. Проверьте пароль.`
+      );
+      addLog('Замок ответил ошибкой — вероятно, неверный пароль.', 'err');
+    } else {
+      await reportSuccess(ack);
+      showResult(
+        'success',
+        'Команда отправлена',
+        ack
+          ? `Замок подтвердил выполнение: ${ack.frame}. Лог отправлен на сервер (мок: print).`
+          : 'Запись в fff2 завершена, ответ от замка не получен. Лог отправлен на сервер (мок: print).'
+      );
+      addLog('Успех: команда записана.', 'ok');
+    }
   } catch (err) {
     await reportFailure(err);
     showResult('error', errorTitle(err), errorText(err));
@@ -221,6 +262,23 @@ async function connectAndSend({ mode = 'all', reuseDevice = false } = {}) {
 }
 
 async function trySubscribe(service) {
+  // Повторная отправка переиспользует устройство: снимаем старую подписку,
+  // чтобы не дублировать обработчик и уведомления в журнале.
+  if (state.notifyChar) {
+    try {
+      state.notifyChar.removeEventListener('characteristicvaluechanged', onNotify);
+    } catch {
+      /* ignore */
+    }
+    try {
+      await state.notifyChar.stopNotifications();
+    } catch {
+      /* уже отключены */
+    }
+    state.notifyChar = null;
+    state.subscribed = false;
+  }
+
   try {
     const notifyChar = await service.getCharacteristic(DEVICE_NOTIFY_UUID);
     state.notifyChar = notifyChar;
@@ -233,6 +291,7 @@ async function trySubscribe(service) {
 
     await notifyChar.startNotifications();
     notifyChar.addEventListener('characteristicvaluechanged', onNotify);
+    state.subscribed = true;
     addLog('Подписка на fff3 включена');
   } catch (err) {
     addLog(`Уведомления fff3 недоступны: ${err.message || err}`, 'warn');
@@ -248,13 +307,35 @@ async function writeCommand(command) {
   if (!char) throw new Error('Характеристика записи не инициализирована');
 
   const props = char.properties || {};
-  const withResponse = props.write === true;
+  const canWithResponse =
+    props.write === true && typeof char.writeValueWithResponse === 'function';
 
   addLog(
     `Команда: ${maskCommand(command)}${terminator ? ` + ${termLabel(terminator)}` : ''}`
   );
+  addLog(`Байт: ${bytes.length}`);
+
+  // 1) Пробуем записать кадр целиком — как нативное приложение, которое
+  //    делает один writeCharacteristic. Браузер сам разобьёт long write
+  //    по MTU, а замок получит один цельный кадр.
+  if (canWithResponse) {
+    try {
+      await char.writeValueWithResponse(bytes);
+      addLog(`→ ${bytes.length} Б одной записью (с ответом)`);
+      logHex('→', bytes);
+      return;
+    } catch (err) {
+      addLog(
+        `Запись целиком не прошла (${err.message || err}), перехожу на чанки.`,
+        'warn'
+      );
+    }
+  }
+
+  // 2) Фолбэк: чанки по 20 байт (безопасно при MTU 23).
+  const withResponse = props.write === true;
   addLog(
-    `Запись ${bytes.length} байт чанками по ${CHUNK_SIZE}` +
+    `Запись чанками по ${CHUNK_SIZE}` +
       (withResponse ? ' (с ответом)' : ' (без ответа)')
   );
   logHex('→', bytes);
@@ -283,18 +364,37 @@ function onNotify(event) {
   const value = event.target.value;
   const bytes = new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
   const hex = toHex(bytes);
-  let ascii = '';
+  let chunk = '';
   try {
-    ascii = new TextDecoder().decode(bytes);
+    chunk = new TextDecoder().decode(bytes);
   } catch {
     /* не текст */
   }
 
-  state.notifications.push({ hex, ascii });
-  addLog(`← ${hex}${ascii ? `  «${ascii.replace(/\s+$/, '')}»` : ''}`, 'in');
+  state.notifications.push({ hex, ascii: chunk });
+  addLog(`← ${hex}${chunk ? `  «${chunk.replace(/\s+$/, '')}»` : ''}`, 'in');
+
+  // Склеиваем куски в кадр (...) — порт takeBleFrame() из BleFrameAssembler.kt.
+  state.notifyBuffer += chunk;
+  let frame = takeFrame();
+  while (frame !== null) {
+    state.frames.push(frame);
+    addLog(`← кадр: ${frame}`, 'in');
+    noteFrame(frame);
+    frame = takeFrame();
+  }
 }
 
 function onDisconnected() {
+  if (state.notifyChar) {
+    try {
+      state.notifyChar.removeEventListener('characteristicvaluechanged', onNotify);
+    } catch {
+      /* ignore */
+    }
+  }
+  state.notifyChar = null;
+  state.subscribed = false;
   $('discBtn').hidden = true;
   addLog('Соединение с устройством потеряно.', 'warn');
   if (!state.busy) {
@@ -315,7 +415,7 @@ function disconnect() {
 
 /* ── Лог «на сервер» (мок) ─────────────────────────────────────────── */
 
-async function reportSuccess() {
+async function reportSuccess(ack) {
   const payload = state.payload;
   const device = state.device;
 
@@ -329,7 +429,27 @@ async function reportSuccess() {
     service: DEVICE_SERVICE_UUID,
     characteristic: DEVICE_WRITE_UUID,
     terminator: $('terminator').value,
+    ack: ack ? ack.status : 'none',
+    ackFrame: ack ? ack.frame : null,
+    frames: state.frames,
     notifications: state.notifications.map((item) => item.hex),
+  });
+}
+
+async function reportRejected(ack) {
+  const payload = state.payload;
+  const device = state.device;
+
+  await logToServer({
+    event: 'command_rejected',
+    status: 'failed',
+    id: payload.id,
+    command: maskCommand(payload.cmd),
+    deviceName: device ? device.name || null : null,
+    deviceId: device ? device.id || null : null,
+    ack: 'rejected',
+    ackFrame: ack.frame,
+    frames: state.frames,
   });
 }
 
@@ -395,7 +515,8 @@ function errorTitle(err) {
 
 function errorText(err) {
   const hints = {
-    NotFoundError: 'В диалоге выбора нет замка или вы его закрыли. Замок должен быть рядом и включён.',
+    NotFoundError:
+      'В диалоге выбора нет замка или вы его закрыли. Замок должен быть рядом и включён. Если список пуст из-за фильтра (Bluefy на iOS иногда его не применяет) — нажмите «Показать все устройства».',
     SecurityError: 'Разрешите доступ к Bluetooth для Bluefy в настройках iOS.',
     NetworkError:
       'Замок вне зоны, уже подключён к другому телефону или выключен. Подойдите ближе и повторите.',
@@ -443,7 +564,81 @@ function setBusyUI(busy) {
   $('sendBtn').disabled = busy || !state.payload;
   $('allBtn').disabled = busy;
   $('retryBtn').disabled = busy;
-  $('sendBtn').textContent = busy ? 'Работаем…' : 'Подключиться и отправить';
+  $('sendBtn').textContent = busy ? 'Работаем…' : sendLabel();
+}
+
+function sendLabel() {
+  const id = state.payload && state.payload.id;
+  return id ? `Подключиться к ${id}` : 'Подключиться и отправить';
+}
+
+/**
+ * Фильтры системного окна. Web Bluetooth умеет только name / namePrefix /
+ * services / manufacturerData, поэтому:
+ *   - ID в имени (Jointech: в Android-коде имя проверяется через contains);
+ *   - префиксы моделей, если имя начинается с JT709A / JT709 / JT701;
+ *   - сам сервис fff0, если устройство его анонсирует.
+ * Topflytech кладёт IMEI в service data (AD type 0x16, UUID 0xDEAF/0xBEAF),
+ * а фильтра по service data в Web Bluetooth нет — только «все устройства».
+ */
+function buildFilters(id) {
+  const value = String(id).trim();
+  const filters = [
+    { name: value },
+    { namePrefix: value },
+    { namePrefix: value.toUpperCase() },
+    { services: [DEVICE_SERVICE_UUID] },
+    ...MODEL_PREFIXES.map((prefix) => ({ namePrefix: prefix })),
+  ];
+
+  const seen = new Set();
+  return filters.filter((filter) => {
+    const key = JSON.stringify(filter);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** Достаёт из буфера первый завершённый кадр `(...)` (порт takeBleFrame). */
+function takeFrame() {
+  const start = state.notifyBuffer.indexOf('(');
+  if (start < 0) {
+    state.notifyBuffer = '';
+    return null;
+  }
+
+  const end = state.notifyBuffer.indexOf(')', start);
+  if (end < 0) {
+    if (start > 0) state.notifyBuffer = state.notifyBuffer.slice(start);
+    return null;
+  }
+
+  const frame = state.notifyBuffer.slice(start, end + 1);
+  state.notifyBuffer = state.notifyBuffer.slice(end + 1);
+  return frame;
+}
+
+/** Ответ на ELOCK: успех — кадр заканчивается на "0)" (как ResponseParser). */
+function noteFrame(frame) {
+  const trimmed = frame.trim();
+  if (!/ELOCK\s*,\s*5/i.test(trimmed)) return;
+
+  state.ack = {
+    status: trimmed.endsWith('0)') ? 'ok' : 'rejected',
+    frame: trimmed,
+  };
+}
+
+async function waitForAck(timeoutMs) {
+  if (!state.subscribed) return null;
+
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (state.ack) return state.ack;
+    await sleep(100);
+  }
+  return state.ack;
 }
 
 function addLog(text, kind = 'info') {
