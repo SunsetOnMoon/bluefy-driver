@@ -38,7 +38,6 @@ function init() {
 
   if (!supported) {
     $('unsupported').hidden = false;
-    $('sendBtn').disabled = true;
   }
 
   const raw = new URLSearchParams(location.search).get('p');
@@ -61,9 +60,9 @@ function init() {
   }
 
   if (!state.payload) {
-    $('sendBtn').disabled = true;
     $('deviceLine').textContent = 'Нет данных';
     setStatus('Ссылка не содержит команды. Откройте её из Telegram.', 'error');
+    updateButtons();
     return;
   }
 
@@ -77,9 +76,25 @@ function init() {
   setStatus('Готово к отправке');
 
   if (state.payload.command === 'OPEN' && !state.payload.password) {
-    $('sendBtn').disabled = true;
     setStatus('Сервер не передал пароль для этого ЭПУ.', 'error');
   }
+
+  updateButtons();
+}
+
+/**
+ * Обе кнопки всегда на экране: если фильтр Bluefy показал чужое/одно
+ * устройство, можно открыть полный список без фильтра.
+ */
+function updateButtons() {
+  const hasBluetooth = typeof navigator !== 'undefined' && 'bluetooth' in navigator;
+  const payloadReady =
+    Boolean(state.payload) &&
+    !(state.payload.command === 'OPEN' && !state.payload.password);
+  const disabled = state.busy || !hasBluetooth || !payloadReady;
+
+  $('sendBtn').disabled = disabled;
+  $('allBtn').disabled = disabled;
 }
 
 function bind() {
@@ -108,11 +123,11 @@ async function run(acceptAll) {
   state.busy = true;
   state.ack = null;
   state.ackResolve = null;
-  $('sendBtn').disabled = true;
-  $('allBtn').hidden = true;
+  updateButtons();
 
   try {
-    let device = state.device;
+    // «Список всех устройств» всегда открывает chooser заново, без фильтра.
+    let device = acceptAll ? null : state.device;
     if (!device || !device.gatt || !device.gatt.connected) {
       setStatus('Запрос устройства…');
       const options = buildRequestOptions(protocol, state.payload, acceptAll);
@@ -161,7 +176,7 @@ async function run(acceptAll) {
   } finally {
     disconnect();
     state.busy = false;
-    $('sendBtn').disabled = false;
+    updateButtons();
   }
 }
 
@@ -272,8 +287,7 @@ function handleError(error) {
   const name = error && error.name;
 
   if (name === 'NotFoundError') {
-    $('allBtn').hidden = false;
-    setStatus('Замок не выбран. Нажмите «Показать все устройства».', 'error');
+    setStatus('Замок не выбран. Откройте «Список всех устройств».', 'error');
     return;
   }
 

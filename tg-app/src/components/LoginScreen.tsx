@@ -2,12 +2,14 @@ import { useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
+import IconButton from '@mui/material/IconButton';
+import InputAdornment from '@mui/material/InputAdornment';
 import Link from '@mui/material/Link';
 import MenuItem from '@mui/material/MenuItem';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { API_URLS, DEFAULT_API_URL } from '../config';
-import { LockIcon } from '../icons';
+import { EyeIcon, EyeOffIcon, LockIcon } from '../icons';
 import { colors } from '../palette';
 
 export interface LoginValues {
@@ -27,6 +29,7 @@ export default function LoginScreen({ loading, onSubmit }: LoginScreenProps) {
   const [pinCode, setPinCode] = useState('');
   const [apiBase, setApiBase] = useState<string>(DEFAULT_API_URL);
   const [showUrl, setShowUrl] = useState(false);
+  const [showKey, setShowKey] = useState(false);
   const [errors, setErrors] = useState<{ vehicle?: boolean; pin?: boolean }>({});
 
   const submit = () => {
@@ -115,7 +118,7 @@ export default function LoginScreen({ loading, onSubmit }: LoginScreenProps) {
       <TextField
         fullWidth
         label="Ключ"
-        type="password"
+        type={showKey ? 'text' : 'password'}
         value={pinCode}
         autoComplete="current-password"
         error={Boolean(errors.pin)}
@@ -123,6 +126,19 @@ export default function LoginScreen({ loading, onSubmit }: LoginScreenProps) {
         onChange={(event) => setPinCode(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter') submit();
+        }}
+        InputProps={{
+          endAdornment: (
+            <InputAdornment position="end">
+              <IconButton
+                edge="end"
+                aria-label={showKey ? 'Скрыть ключ' : 'Показать ключ'}
+                onClick={() => setShowKey((value) => !value)}
+              >
+                {showKey ? <EyeOffIcon /> : <EyeIcon />}
+              </IconButton>
+            </InputAdornment>
+          ),
         }}
       />
 
