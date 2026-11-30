@@ -1,40 +1,51 @@
-const params = new URLSearchParams(window.location.search);
+/** Хранение сессии водителя (Mini App не имеет доступа к Android SharedPreferences). */
 
-/**
- * Базовый URL бэкенда. Можно переопределить через ?api=… в ссылке Mini App
- * или VITE_API_BASE_URL при сборке.
- */
-export const API_BASE_URL = (
-  params.get('api') ||
-  import.meta.env.VITE_API_BASE_URL ||
-  'https://api.stigma.by'
-).replace(/\/+$/, '');
+export const API_URLS = [
+  'https://api-dev2.stigma.by',
+  'https://api-preprod.stigma.by',
+  'https://api.stigma.by',
+] as const;
 
-export const TOKEN_KEY = 'stigma.driver.token';
+export const DEFAULT_API_URL = API_URLS[2];
 
-/**
- * Токен водителя для Authorization. В проде его должен выдавать бот/бэкенд
- * (initData → сессия), сейчас можно передать ?token=… или сохранить заранее.
- */
-export function getToken(): string {
+export interface Session {
+  token: string;
+  userId: string;
+  apiBase: string;
+}
+
+const TOKEN_KEY = 'stigma.driver.token';
+const USER_KEY = 'stigma.driver.userId';
+const API_KEY = 'stigma.driver.apiBase';
+
+export function loadSession(): Session | null {
   try {
-    return params.get('token') || localStorage.getItem(TOKEN_KEY) || '';
+    const token = localStorage.getItem(TOKEN_KEY) || '';
+    const userId = localStorage.getItem(USER_KEY) || '';
+    const apiBase = localStorage.getItem(API_KEY) || DEFAULT_API_URL;
+
+    if (!token) return null;
+    return { token, userId, apiBase };
   } catch {
-    return '';
+    return null;
   }
 }
 
-export function saveToken(token: string): void {
+export function saveSession(session: Session): void {
   try {
-    localStorage.setItem(TOKEN_KEY, token);
+    localStorage.setItem(TOKEN_KEY, session.token);
+    localStorage.setItem(USER_KEY, session.userId);
+    localStorage.setItem(API_KEY, session.apiBase);
   } catch {
     /* приватный режим */
   }
 }
 
-export function clearToken(): void {
+export function clearSession(): void {
   try {
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(USER_KEY);
+    localStorage.removeItem(API_KEY);
   } catch {
     /* ignore */
   }

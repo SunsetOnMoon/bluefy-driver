@@ -6,140 +6,42 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
     />
-    <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f2f3f6" />
-    <title>Отправка в замок · Bluefy</title>
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#FFFFFF" />
+    <title>Отправка в замок</title>
     <link rel="stylesheet" href="../shared/ui.css" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <main class="wrap">
       <header class="head">
-        <div class="bt-mark" aria-hidden="true">ᛒ</div>
         <div>
           <h1>Отправка в замок</h1>
-          <p class="sub">Jointech 709 · fff0 / fff2</p>
+          <p class="sub" id="deviceLine">—</p>
         </div>
-        <span class="badge" id="btBadge">…</span>
+        <span class="badge" id="btBadge">Bluefy</span>
       </header>
 
       <div class="banner" id="unsupported" hidden>
-        <strong>Web Bluetooth недоступен</strong>
-        <p>
-          На iPhone эта страница работает только в браузере Bluefy. Откройте ссылку
-          именно там или скопируйте её и вставьте в Bluefy.
-        </p>
+        <strong>Откройте страницу в Bluefy</strong>
+        <p>Web Bluetooth работает только там. Скопируйте ссылку и вставьте в адресную строку Bluefy.</p>
         <button class="btn btn-secondary" id="copyLinkBtn" type="button">
           Копировать ссылку
         </button>
       </div>
 
-      <section class="card" id="manualCard" hidden>
-        <h2 style="margin-bottom: 12px">Команда вручную</h2>
-        <div class="stack">
-          <label class="field">
-            <span>ID устройства</span>
-            <input id="mId" type="text" autocomplete="off" placeholder="865454000000001" />
-          </label>
-          <label class="field">
-            <span>Пароль</span>
-            <input id="mPw" type="password" autocomplete="off" placeholder="••••••" />
-          </label>
-        </div>
-        <p class="error" id="mError" hidden></p>
-        <button class="btn btn-secondary" id="mBuild" type="button" style="width: 100%; margin-top: 12px">
-          Собрать команду
-        </button>
-      </section>
+      <section class="card">
+        <p class="ble-status" id="status">Готово к отправке</p>
 
-      <section class="card cmd-card">
-        <div class="cmd-head">
-          <div class="cmd-main">
-            <span class="label">Команда</span>
-            <code class="cmd" id="cmdPreview">—</code>
-          </div>
-          <button class="icon-btn" id="revealBtn" type="button" title="Показать пароль">
-            👁
+        <div class="ble-actions">
+          <button class="btn btn-primary" id="sendBtn" type="button">
+            Подключиться и отправить
+          </button>
+          <button class="btn btn-secondary" id="allBtn" type="button" hidden>
+            Показать все устройства
           </button>
         </div>
-
-        <div class="meta">
-          <div>
-            <span class="label">ID</span>
-            <code id="metaId">—</code>
-          </div>
-          <div>
-            <span class="label">Service</span>
-            <code>fff0</code>
-          </div>
-          <div>
-            <span class="label">Write</span>
-            <code>fff2</code>
-          </div>
-          <div>
-            <span class="label">Notify</span>
-            <code>fff3</code>
-          </div>
-        </div>
-
-        <label class="field terminator">
-          <span>Окончание команды</span>
-          <select id="terminator">
-            <option value="none">без завершающего символа</option>
-            <option value="lf">LF — 0x0A</option>
-            <option value="crlf">CRLF — 0x0D 0x0A</option>
-          </select>
-        </label>
-        <p class="hint">
-          Если замок не отвечает, попробуйте добавить LF/CRLF — прошивки Jointech
-          встречаются с разным разделителем.
-        </p>
       </section>
-
-      <section class="card steps-card">
-        <ol class="steps" id="steps">
-          <li data-state="idle"><span class="dot"></span>Подключение</li>
-          <li data-state="idle"><span class="dot"></span>Сервис fff0</li>
-          <li data-state="idle"><span class="dot"></span>Запись fff2</li>
-        </ol>
-      </section>
-
-      <div class="actions">
-        <button class="btn btn-primary" id="sendBtn" type="button" disabled>
-          Подключиться и отправить
-        </button>
-        <button class="btn btn-secondary" id="allBtn" type="button">
-          Показать все устройства
-        </button>
-        <button class="btn btn-secondary" id="retryBtn" type="button" hidden>
-          Повторить отправку
-        </button>
-        <button class="btn btn-ghost" id="discBtn" type="button" hidden>
-          Отключиться
-        </button>
-      </div>
-
-      <p class="hint connect-hint">
-        Системное окно выбора откроется в любом случае — так требует Web Bluetooth,
-        обойти его нельзя. С фильтром по ID в нём обычно остаётся только нужный замок,
-        но Bluefy на iOS не всегда применяет фильтры — тогда список может быть пуст.
-        В этом случае нажмите «Показать все устройства».
-      </p>
-
-      <section class="result" id="result" hidden></section>
-
-      <section class="card console-card">
-        <div class="console-head">
-          <span>Журнал</span>
-          <button class="link" id="clearLog" type="button">очистить</button>
-        </div>
-        <ol class="console" id="log"></ol>
-      </section>
-
-      <p class="small footnote">
-        После успешной записи в fff2 отправляется лог на сервер. Сейчас сервер
-        замокан: событие печатается в консоль (клиент и <code>server.js</code>).
-      </p>
     </main>
 
     <div class="toast" id="toast" hidden></div>

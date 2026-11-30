@@ -3,11 +3,11 @@
 /**
  * Мини-сервер без зависимостей:
  *   - раздаёт статику (webapp/, ble/, go/);
- *   - принимает POST /api/log и печатает событие в консоль.
+ *   - принимает POST /driver-app/system-logs/create и печатает DTO.
  *
- * POST /api/log — это и есть «мок сервера логов». Когда появится настоящий
- * бэкенд, замените печать на запись в БД/лог-сервис, контракт события
- * не меняется (см. shared/logger.js).
+ * Эндпоинт — локальная заглушка SystemLogService из Android-приложения:
+ * контракт тот же (см. shared/systemLog.js), чтобы можно было проверить
+ * реальный запрос без бэкенда.
  */
 
 const http = require('node:http');
@@ -61,20 +61,6 @@ function readJsonBody(req, onDone) {
       /* оставляем как текст */
     }
     onDone(entry);
-  });
-}
-
-/** Мок серверного лога событий: печатаем в консоль процесса. */
-function handleLog(req, res) {
-  if (req.method !== 'POST') return send(res, 405, 'Method Not Allowed');
-
-  readJsonBody(req, (entry) => {
-    console.log(
-      '[server log]',
-      typeof entry === 'string' ? entry : JSON.stringify(entry, null, 2)
-    );
-    res.writeHead(204, { 'Cache-Control': 'no-store' });
-    res.end();
   });
 }
 
@@ -134,7 +120,6 @@ const server = http.createServer((req, res) => {
     return send(res, 400, 'Bad Request');
   }
 
-  if (url.pathname === '/api/log') return handleLog(req, res);
   if (url.pathname === '/driver-app/system-logs/create') return handleSystemLog(req, res);
 
   let pathname;
@@ -152,7 +137,7 @@ server.listen(PORT, () => {
   console.log('  bluefy-driver · dev server');
   console.log(`  Mini App : http://localhost:${PORT}/webapp/`);
   console.log(`  BLE page : http://localhost:${PORT}/ble/`);
-  console.log(`  Mock log : POST http://localhost:${PORT}/api/log → print`);
+  console.log(`  System log: POST http://localhost:${PORT}/driver-app/system-logs/create → print`);
   console.log('');
   console.log('  Telegram/Bluefy требуют HTTPS. Варианты:');
   console.log('    • статический хостинг (GitHub Pages / Netlify) — см. README');
