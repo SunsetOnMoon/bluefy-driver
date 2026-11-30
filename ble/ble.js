@@ -51,7 +51,6 @@ function init() {
     state.payload = {
       type: data.type,
       commandId: String(data.commandId || ''),
-      mac: String(data.mac || ''),
       password: String(data.password || ''),
       userId: String(data.userId || ''),
       command: data.command === 'WAKE_UP' ? 'WAKE_UP' : 'OPEN',

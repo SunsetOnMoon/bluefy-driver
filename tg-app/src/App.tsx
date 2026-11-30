@@ -181,8 +181,9 @@ export default function App() {
 
     const payload = {
       type,
+      // DeviceDto.id — он же имя устройства в BLE и ID в команде.
+      // MAC и отсканированное значение не используются.
       commandId,
-      mac: details.mac || '',
       // Пароль нужен только для открытия; в URL ему не место при WAKE_UP.
       password: kind === 'OPEN' ? details.password || '' : '',
       userId: session.userId,
