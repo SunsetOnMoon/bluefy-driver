@@ -83,6 +83,8 @@ export function protocolFor(type) {
  * Topflytech кладёт IMEI в service data — фильтра по нему в Web Bluetooth нет,
  * остаётся только сервис (или общий список).
  */
+const MAC_NAME_PREFIXES = ['DFHC', 'JT709A', 'JT', 'AG'];
+
 export function buildFilters(payload, protocol) {
   const values = new Set();
 
@@ -97,7 +99,13 @@ export function buildFilters(payload, protocol) {
     filters.push({ name: value });
     filters.push({ namePrefix: value });
   }
-  filters.push({ services: [protocol.serviceUuid] });
+
+  // Для Jointech сервисный фильтр НЕ добавляем: он матчит все замки с fff0,
+  // даже если Bluefy игнорирует фильтр по имени. Для Topflytech сервис
+  // уникальный и остаётся единственным способом сузить список.
+  if (payload.type === DEVICE_TYPES.TOPFLYTECH) {
+    filters.push({ services: [protocol.serviceUuid] });
+  }
 
   const seen = new Set();
   return filters.filter((filter) => {
@@ -131,6 +139,13 @@ function addMacVariants(set, rawMac) {
 
   addValue(set, upper);
   addValue(set, colon);
+
+  // Прошивки Jointech анонсируют имя как «DFHC + MAC» (например,
+  // DFHC419D1F646B7), поэтому нужны варианты с префиксом модели.
+  for (const prefix of MAC_NAME_PREFIXES) {
+    addValue(set, `${prefix}${upper}`);
+    addValue(set, `${prefix}_${upper}`);
+  }
 }
 
 /** Кадры команды для выбранного протокола. */

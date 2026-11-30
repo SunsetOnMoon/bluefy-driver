@@ -67,11 +67,8 @@ function init() {
   }
 
   const label = typeLabel(state.payload.type);
-  const id =
-    (state.payload.log && state.payload.log.deviceId) ||
-    state.payload.commandId ||
-    state.payload.mac;
-  $('deviceLine').textContent = id ? `${label} · ${id}` : label;
+  const idLine = expectedNameLine(state.payload);
+  $('deviceLine').textContent = idLine ? `${label} · ${idLine}` : label;
 
   setStatus('Готово к отправке');
 
@@ -80,6 +77,17 @@ function init() {
   }
 
   updateButtons();
+}
+
+/** Что сверять с именем устройства в списке Bluefy. */
+function expectedNameLine(payload) {
+  if (payload.type === 'JOINTECH_709A' || payload.type === 'AGAT') {
+    return payload.mac ? `MAC ${payload.mac}` : payload.commandId;
+  }
+  if (payload.type === 'TOPFLYTECH') {
+    return payload.commandId ? `IMEI ${payload.commandId}` : '';
+  }
+  return payload.commandId ? `ID ${payload.commandId}` : '';
 }
 
 /**

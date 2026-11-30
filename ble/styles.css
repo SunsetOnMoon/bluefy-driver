@@ -40,3 +40,10 @@
 .ble-actions .btn {
   width: 100%;
 }
+
+.ble-hint {
+  margin: 12px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--hint);
+}
