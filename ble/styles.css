@@ -1,0 +1,109 @@
+/* Стили BLE-страницы поверх shared/ui.css */
+
+.bt-mark {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 13px;
+  background: linear-gradient(160deg, #4d8cff, #2f6fed);
+  color: #fff;
+  font-size: 22px;
+  box-shadow: 0 6px 18px rgba(47, 111, 237, 0.35);
+}
+
+.badge--warn::before {
+  background: var(--danger);
+}
+
+.banner + .card,
+.banner + .actions {
+  margin-top: 12px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cmd-card {
+  margin-top: 12px;
+}
+
+.cmd-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.cmd-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.cmd {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  background: var(--field);
+}
+
+.meta .label {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.meta code {
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.terminator {
+  margin-top: 4px;
+}
+
+.steps-card {
+  margin-top: 12px;
+}
+
+.actions + .result,
+.actions + .card {
+  margin-top: 12px;
+}
+
+.actions .btn-ghost {
+  min-height: 42px;
+  font-size: 14px;
+}
+
+.console-card {
+  margin-top: 12px;
+  padding: 14px;
+}
+
+.console-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--hint);
+}
+
+.footnote {
+  margin: 14px 4px 0;
+}

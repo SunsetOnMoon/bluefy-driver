@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>bluefy-driver</title>
+    <link rel="stylesheet" href="./shared/ui.css" />
+    <style>
+      .hero {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 16px;
+      }
+
+      .hero .logo {
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        flex: 0 0 52px;
+        border-radius: 15px;
+        background: linear-gradient(160deg, var(--accent), #6a4df0);
+        box-shadow: 0 8px 22px rgba(47, 111, 237, 0.35);
+        font-size: 26px;
+      }
+
+      .hero h1 {
+        margin: 0;
+        font-size: 22px;
+        letter-spacing: -0.01em;
+      }
+
+      .hero p {
+        margin: 2px 0 0;
+        font-size: 13px;
+        color: var(--hint);
+      }
+
+      .links {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin: 14px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+
+      .links a {
+        display: block;
+        padding: 14px 16px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--text);
+        text-decoration: none;
+      }
+
+      .links strong {
+        display: block;
+        font-family: var(--mono);
+        font-size: 14px;
+        color: var(--accent);
+      }
+
+      .links span {
+        font-size: 13px;
+        color: var(--hint);
+      }
+
+      .flow {
+        margin: 14px 0 0;
+        padding: 14px;
+        overflow-x: auto;
+        background: var(--field);
+        border-radius: var(--radius-sm);
+        font-family: var(--mono);
+        font-size: 12px;
+        line-height: 1.6;
+        white-space: pre;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="hero">
+        <div class="logo" aria-hidden="true">🔒</div>
+        <div>
+          <h1>bluefy-driver</h1>
+          <p>Telegram Mini App → Bluefy → BLE-замок</p>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>Страницы</h2>
+        <ul class="links">
+          <li>
+            <a href="./webapp/">
+              <strong>/webapp/</strong>
+              <span>Mini App: QR-код, пароль, команда, переход в Bluefy</span>
+            </a>
+          </li>
+          <li>
+            <a href="./ble/">
+              <strong>/ble/</strong>
+              <span>Web Bluetooth: подключение к fff0 и запись в fff2</span>
+            </a>
+          </li>
+          <li>
+            <a href="./go/">
+              <strong>/go/</strong>
+              <span>HTTPS-переходник на bluefy://open?url=…</span>
+            </a>
+          </li>
+        </ul>
+      </section>
+
+      <section class="card" style="margin-top: 12px">
+        <h2>Поток</h2>
+        <pre class="flow">Telegram Mini App (/webapp/)
+  QR → ID · пароль → (ID,1,001,ELOCK,5,1,PASSWORD)
+        │
+        ▼  Telegram.openLink(/go/?u=…)
+HTTPS-переходник (/go/)
+        │  bluefy://open?url=…
+        ▼
+Bluefy · BLE-страница (/ble/)
+  fff0 → fff2: запись чанками · notify fff3
+        │
+        ▼  успех → лог «на сервер» (мок: print)</pre>
+      </section>
+
+      <p class="small" style="margin-top: 14px">
+        Подробности запуска, настройки бота и замены мока лога — в
+        <code>README.md</code>.
+      </p>
+    </main>
+  </body>
+</html>

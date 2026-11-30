@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Сканирование QR</title>
+    <link rel="stylesheet" href="../shared/ui.css" />
+    <style>
+      .scanner {
+        position: relative;
+        overflow: hidden;
+        aspect-ratio: 3 / 4;
+        background: #000;
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+      }
+
+      .scanner video {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+
+      .frame {
+        position: absolute;
+        inset: 18% 14%;
+        border-radius: 18px;
+        box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.42);
+      }
+
+      .frame::before,
+      .frame::after,
+      .frame span::before,
+      .frame span::after {
+        content: "";
+        position: absolute;
+        width: 34px;
+        height: 34px;
+        border: 3px solid #fff;
+        border-radius: 8px;
+      }
+
+      .frame::before {
+        top: -3px;
+        left: -3px;
+        border-right: 0;
+        border-bottom: 0;
+      }
+
+      .frame::after {
+        top: -3px;
+        right: -3px;
+        border-left: 0;
+        border-bottom: 0;
+      }
+
+      .frame span::before {
+        bottom: -3px;
+        left: -3px;
+        border-right: 0;
+        border-top: 0;
+      }
+
+      .frame span::after {
+        bottom: -3px;
+        right: -3px;
+        border-left: 0;
+        border-top: 0;
+      }
+
+      .scanner-hint {
+        position: absolute;
+        bottom: 14px;
+        left: 14px;
+        right: 14px;
+        padding: 10px 14px;
+        border-radius: 12px;
+        background: rgba(10, 12, 18, 0.72);
+        color: #fff;
+        font-size: 14px;
+        text-align: center;
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+      }
+
+      .hint--error {
+        color: #ffb4b7;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="wrap">
+      <header class="head">
+        <a class="back" href="./" aria-label="Назад">←</a>
+        <div>
+          <h1>QR-код устройства</h1>
+          <p class="sub">Камера как запасной вариант</p>
+        </div>
+      </header>
+
+      <div class="scanner">
+        <video id="video" playsinline muted autoplay></video>
+        <div class="frame"><span></span></div>
+        <div class="scanner-hint" id="hint">Запрашиваем камеру…</div>
+      </div>
+
+      <div class="actions">
+        <button class="btn btn-secondary" id="retry" type="button" hidden>
+          Попробовать снова
+        </button>
+        <a class="btn btn-ghost" href="./">Ввести ID вручную</a>
+      </div>
+
+      <p class="small" style="margin-top: 14px">
+        В Telegram камера может быть недоступна — тогда используйте встроенный сканер
+        (кнопка «QR» на главном экране ищет его первым).
+      </p>
+    </main>
+
+    <canvas id="canvas" hidden></canvas>
+
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+    <script type="module" src="./scanner.js"></script>
+  </body>
+</html>

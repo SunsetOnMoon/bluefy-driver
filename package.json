@@ -1,0 +1,13 @@
+{
+  "name": "bluefy-driver",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Telegram Mini App → Bluefy (Web Bluetooth) → BLE-замок Jointech 709",
+  "scripts": {
+    "start": "node server.js",
+    "menu": "node tools/set-menu-button.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

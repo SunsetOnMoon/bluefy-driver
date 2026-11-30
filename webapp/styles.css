@@ -1,0 +1,75 @@
+/* Стили Mini App поверх shared/ui.css */
+
+.logo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 13px;
+  background: linear-gradient(160deg, var(--accent), #6a4df0);
+  box-shadow: 0 6px 18px rgba(47, 111, 237, 0.35);
+  font-size: 22px;
+}
+
+.step-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.step-num {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border-radius: 50%;
+  background: var(--field);
+  color: var(--hint);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.scan-btn {
+  min-width: 92px;
+  padding: 0 14px;
+  font-size: 15px;
+}
+
+.command {
+  margin: 0;
+  padding: 14px;
+  overflow-x: auto;
+  background: var(--field);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.footnote {
+  margin: 14px 4px 0;
+}
+
+.log-card {
+  margin-top: 12px;
+}
+
+.log-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.sheet a.btn {
+  text-decoration: none;
+}
+
+.log-list:empty::after {
+  content: "Пока пусто";
+  font-size: 13px;
+  color: var(--hint);
+}

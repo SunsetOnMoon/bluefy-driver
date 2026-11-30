@@ -1,0 +1,618 @@
+/* ────────────────────────────────────────────────────────────────────
+   shared/ui.css — токены и общие компоненты для Mini App и BLE-страницы.
+   Внутри Telegram цвета приходят из --tg-theme-*; вне его работает
+   системная светлая/тёмная тема.
+   ──────────────────────────────────────────────────────────────────── */
+
+:root {
+  --bg: var(--tg-theme-bg-color, #f2f3f6);
+  --surface: var(--tg-theme-secondary-bg-color, #ffffff);
+  --text: var(--tg-theme-text-color, #14151a);
+  --hint: var(--tg-theme-hint-color, #83848c);
+  --accent: var(--tg-theme-button-color, #2f6fed);
+  --accent-text: var(--tg-theme-button-text-color, #ffffff);
+  --danger: var(--tg-theme-destructive-text-color, #e5484d);
+  --ok: #1f9254;
+  --field: rgba(120, 122, 138, 0.1);
+  --line: rgba(20, 21, 26, 0.12);
+  --shadow: 0 1px 1px rgba(16, 18, 25, 0.04), 0 10px 30px rgba(16, 18, 25, 0.06);
+  --radius: 18px;
+  --radius-sm: 12px;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--tg-theme-bg-color, #0c0c0f);
+    --surface: var(--tg-theme-secondary-bg-color, #17181c);
+    --text: var(--tg-theme-text-color, #f1f2f6);
+    --hint: var(--tg-theme-hint-color, #90919b);
+    --accent: var(--tg-theme-button-color, #4d8cff);
+    --accent-text: var(--tg-theme-button-text-color, #ffffff);
+    --danger: var(--tg-theme-destructive-text-color, #ff6369);
+    --ok: #3fbf80;
+    --field: rgba(180, 190, 210, 0.1);
+    --line: rgba(255, 255, 255, 0.12);
+    --shadow: none;
+  }
+}
+
+@supports (color: color-mix(in srgb, red 10%, transparent)) {
+  :root {
+    --line: color-mix(in srgb, var(--text) 13%, transparent);
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto,
+    system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--text);
+  background: var(--bg);
+  min-height: 100dvh;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+.wrap {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 16px 16px calc(28px + env(safe-area-inset-bottom));
+}
+
+/* ── Заголовок страницы ─────────────────────────────────────────── */
+.head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 16px;
+}
+
+.head h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.head .sub {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--hint);
+}
+
+.head .badge {
+  margin-left: auto;
+}
+
+.back {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 18px;
+}
+
+/* ── Карточки ───────────────────────────────────────────────────── */
+.card {
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.card + .card,
+.card + .actions,
+.actions + .card,
+.actions + .result,
+.result + .card {
+  margin-top: 12px;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ── Поля ───────────────────────────────────────────────────────── */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.field > span,
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--hint);
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  outline: none;
+  appearance: none;
+}
+
+select {
+  background-image: linear-gradient(45deg, transparent 50%, var(--hint) 50%),
+    linear-gradient(135deg, var(--hint) 50%, transparent 50%);
+  background-position: calc(100% - 19px) 50%, calc(100% - 14px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 36px;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--accent);
+  background-color: var(--surface);
+}
+
+::placeholder {
+  color: var(--hint);
+  opacity: 0.75;
+}
+
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.row > input,
+.row > select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ── Кнопки ─────────────────────────────────────────────────────── */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 50px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--field);
+  cursor: pointer;
+  user-select: none;
+  transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+}
+
+.btn:active {
+  transform: scale(0.985);
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.btn-primary {
+  width: 100%;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn-secondary {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--hint);
+}
+
+.icon-btn {
+  width: 48px;
+  min-width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* ── Текст-подсказки ────────────────────────────────────────────── */
+.hint {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--hint);
+}
+
+.error {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.small {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--hint);
+}
+
+.mono,
+code,
+pre {
+  font-family: var(--mono);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--field);
+  color: var(--hint);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* ── Журнал/лог ─────────────────────────────────────────────────── */
+.log-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.log-item {
+  display: flex;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--hint);
+}
+
+.log-time {
+  padding-top: 2px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  opacity: 0.8;
+}
+
+.log-item--ok .log-msg {
+  color: var(--ok);
+}
+
+.log-item--warn .log-msg {
+  color: #b7791f;
+}
+
+.log-item--err .log-msg {
+  color: var(--danger);
+}
+
+/* ── Тёмная консоль ─────────────────────────────────────────────── */
+.console {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 260px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow-y: auto;
+  list-style: none;
+  background: #0f1117;
+  border-radius: var(--radius-sm);
+  color: #c7d0e2;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.console li {
+  word-break: break-word;
+}
+
+.console .t-warn {
+  color: #f0b35c;
+}
+
+.console .t-err {
+  color: #ff8589;
+}
+
+.console .t-in {
+  color: #7dd3a8;
+}
+
+/* ── Шаги ───────────────────────────────────────────────────────── */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--hint);
+  text-align: center;
+}
+
+.steps .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--line);
+  transition: background 0.2s ease, box-shadow 0.2s ease;
+}
+
+.steps li[data-state="active"] {
+  color: var(--text);
+}
+
+.steps li[data-state="active"] .dot {
+  background: var(--accent);
+  box-shadow: 0 0 0 4px rgba(47, 111, 237, 0.18);
+  animation: pulse 1.3s ease-in-out infinite;
+}
+
+.steps li[data-state="done"] .dot {
+  background: var(--ok);
+  box-shadow: none;
+}
+
+@keyframes pulse {
+  50% {
+    box-shadow: 0 0 0 7px rgba(47, 111, 237, 0.06);
+  }
+}
+
+/* ── Результат ──────────────────────────────────────────────────── */
+.result {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.result h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.result p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--hint);
+}
+
+.result p + p {
+  margin-top: 6px;
+}
+
+.result--success {
+  background: rgba(35, 145, 95, 0.1);
+  border-color: rgba(35, 145, 95, 0.3);
+}
+
+.result--success h2 {
+  color: var(--ok);
+}
+
+.result--error {
+  background: rgba(229, 72, 77, 0.09);
+  border-color: rgba(229, 72, 77, 0.28);
+}
+
+.result--error h2 {
+  color: var(--danger);
+}
+
+/* ── Оверлей (bottom sheet) ─────────────────────────────────────── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(10, 12, 18, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-radius: 22px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+  animation: sheet-in 0.2s ease;
+}
+
+.sheet h2 {
+  margin: 0 0 6px;
+  font-size: 19px;
+}
+
+.sheet p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--hint);
+}
+
+.sheet .btn {
+  width: 100%;
+}
+
+.sheet .actions {
+  margin: 0;
+}
+
+.sheet details {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--hint);
+}
+
+.sheet summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+
+.sheet details p {
+  margin: 8px 0 0;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(14px);
+    opacity: 0.6;
+  }
+}
+
+/* ── Тост ───────────────────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 80;
+  max-width: calc(100% - 32px);
+  padding: 10px 16px;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: rgba(20, 22, 28, 0.92);
+  color: #fff;
+  font-size: 14px;
+  text-align: center;
+}
+
+/* ── Спиннер ────────────────────────────────────────────────────── */
+.spinner {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto;
+  border: 3px solid var(--line);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── Баннер ─────────────────────────────────────────────────────── */
+.banner {
+  padding: 14px 16px;
+  border: 1px solid rgba(229, 72, 77, 0.3);
+  border-radius: var(--radius);
+  background: rgba(229, 72, 77, 0.08);
+}
+
+.banner strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--danger);
+}
+
+.banner p {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: var(--hint);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
