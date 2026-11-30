@@ -38,10 +38,8 @@ function send(res, status, body, extraHeaders = {}) {
   res.end(body);
 }
 
-/** Мок серверного лога: печатаем событие в консоль процесса. */
-function handleLog(req, res) {
-  if (req.method !== 'POST') return send(res, 405, 'Method Not Allowed');
-
+/** Читает JSON-тело запроса (с защитой от переполнения). */
+function readJsonBody(req, onDone) {
   let body = '';
   let tooLarge = false;
 
@@ -62,14 +60,45 @@ function handleLog(req, res) {
     } catch {
       /* оставляем как текст */
     }
+    onDone(entry);
+  });
+}
 
+/** Мок серверного лога событий: печатаем в консоль процесса. */
+function handleLog(req, res) {
+  if (req.method !== 'POST') return send(res, 405, 'Method Not Allowed');
+
+  readJsonBody(req, (entry) => {
     console.log(
       '[server log]',
       typeof entry === 'string' ? entry : JSON.stringify(entry, null, 2)
     );
-
     res.writeHead(204, { 'Cache-Control': 'no-store' });
     res.end();
+  });
+}
+
+/**
+ * Локальная заглушка SystemLogService: POST /driver-app/system-logs/create.
+ * Чтобы проверить реальный запрос, откройте Mini App с
+ * ?api=http://localhost:8080&token=test-token — BLE-страница отправит DTO сюда.
+ */
+function handleSystemLog(req, res) {
+  if (req.method !== 'POST') return send(res, 405, 'Method Not Allowed');
+
+  readJsonBody(req, (entry) => {
+    const auth = req.headers.authorization ? 'set' : 'absent';
+    console.log(
+      '[system log]',
+      `Authorization: ${auth}`,
+      typeof entry === 'string' ? entry : JSON.stringify(entry, null, 2)
+    );
+
+    res.writeHead(200, {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+    });
+    res.end(JSON.stringify({ success: true }));
   });
 }
 
@@ -106,6 +135,7 @@ const server = http.createServer((req, res) => {
   }
 
   if (url.pathname === '/api/log') return handleLog(req, res);
+  if (url.pathname === '/driver-app/system-logs/create') return handleSystemLog(req, res);
 
   let pathname;
   try {

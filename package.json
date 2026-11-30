@@ -5,7 +5,10 @@
   "description": "Telegram Mini App → Bluefy (Web Bluetooth) → BLE-замок Jointech 709",
   "scripts": {
     "start": "node server.js",
-    "menu": "node tools/set-menu-button.js"
+    "menu": "node tools/set-menu-button.js",
+    "app:install": "npm --prefix tg-app install",
+    "app:dev": "npm --prefix tg-app run dev",
+    "app:build": "npm --prefix tg-app run build"
   },
   "engines": {
     "node": ">=18"

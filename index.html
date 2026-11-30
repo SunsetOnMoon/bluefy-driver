@@ -98,7 +98,7 @@
           <li>
             <a href="./webapp/">
               <strong>/webapp/</strong>
-              <span>Mini App: QR-код, пароль, команда, переход в Bluefy</span>
+              <span>React Mini App (Stigma Driver): перевозка, ЭПУ, QR, Bluefy</span>
             </a>
           </li>
           <li>
@@ -118,17 +118,17 @@
 
       <section class="card" style="margin-top: 12px">
         <h2>Поток</h2>
-        <pre class="flow">Telegram Mini App (/webapp/)
-  QR → ID · пароль → (ID,1,001,ELOCK,5,1,PASSWORD)
+        <pre class="flow">Telegram Mini App (/webapp/, React + MUI)
+  перевозка · ЭПУ · QR → пароль → (ID,1,001,ELOCK,5,1,PASSWORD)
         │
         ▼  Telegram.openLink(/go/?u=…)
 HTTPS-переходник (/go/)
         │  bluefy://open?url=…
         ▼
 Bluefy · BLE-страница (/ble/)
-  fff0 → fff2: запись чанками · notify fff3
+  fff0 → fff2: запись · notify fff3 · ack
         │
-        ▼  успех → лог «на сервер» (мок: print)</pre>
+        ▼  успех → system log (Stigma Driver API / print)</pre>
       </section>
 
       <p class="small" style="margin-top: 14px">

@@ -21,6 +21,7 @@ import {
   b64urlDecode,
 } from '../shared/command.js';
 import { logToServer } from '../shared/logger.js';
+import { sendSystemLog } from '../shared/systemLog.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -34,7 +35,7 @@ const TERMINATORS = { none: '', lf: '\n', crlf: '\r\n' };
 const MODEL_PREFIXES = ['JT709A', 'JT709', 'JT701'];
 
 const state = {
-  payload: null, // { id, cmd }
+  payload: null, // { id, cmd, log }
   device: null,
   writeChar: null,
   notifyChar: null,
@@ -90,7 +91,11 @@ function readPayloadFromUrl() {
     try {
       const data = JSON.parse(b64urlDecode(encoded));
       if (data && typeof data.cmd === 'string' && data.cmd) {
-        state.payload = { id: String(data.id || ''), cmd: data.cmd };
+        state.payload = {
+          id: String(data.id || ''),
+          cmd: data.cmd,
+          log: data.log || null,
+        };
         return;
       }
     } catch {
@@ -102,7 +107,7 @@ function readPayloadFromUrl() {
   const id = params.get('id');
   const password = params.get('pw');
   if (id && password && isValidId(id) && isValidPassword(password)) {
-    state.payload = { id, cmd: buildCommand({ id, password }) };
+    state.payload = { id, cmd: buildCommand({ id, password }), log: null };
   }
 }
 
@@ -135,7 +140,7 @@ function buildManualPayload() {
   }
 
   $('mError').hidden = true;
-  state.payload = { id, cmd: buildCommand({ id, password }) };
+  state.payload = { id, cmd: buildCommand({ id, password }), log: null };
   $('manualCard').hidden = true;
   $('sendBtn').disabled = false;
   $('sendBtn').textContent = sendLabel();
@@ -434,6 +439,32 @@ async function reportSuccess(ack) {
     frames: state.frames,
     notifications: state.notifications.map((item) => item.hex),
   });
+
+  // Системный лог Stigma Driver — тот же контракт, что в Android-приложении.
+  // Уходит только при успешной записи (как SendBluetoothCommandUseCase).
+  const logConfig = state.payload ? state.payload.log : null;
+  if (!logConfig) {
+    addLog('Системный лог: нет контекста, только print', 'warn');
+    return;
+  }
+
+  const result = await sendSystemLog({
+    type: logConfig.type || null,
+    deviceId: payload.id,
+    shipmentId: logConfig.shipmentId ?? null,
+    apiBase: logConfig.apiBase,
+    token: logConfig.token,
+  });
+
+  if (result.sent && result.ok) {
+    addLog(`Системный лог отправлен (HTTP ${result.status})`, 'ok');
+  } else if (result.sent) {
+    addLog(`Системный лог: сервер ответил HTTP ${result.status}`, 'warn');
+  } else if (result.skipped) {
+    addLog(`Системный лог: мок (${result.reason})`, 'warn');
+  } else {
+    addLog('Системный лог: ошибка сети', 'warn');
+  }
 }
 
 async function reportRejected(ack) {
